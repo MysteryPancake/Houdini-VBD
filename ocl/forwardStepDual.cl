@@ -56,9 +56,7 @@ kernel void forwardStepDual(
     int _bound_stiffness_length,
     global fpreal * restrict _bound_stiffness,
     int _bound_type_hash_length,
-    global int * restrict _bound_type_hash,
-    int _bound_pointsupdated_length,
-    global int * restrict _bound_pointsupdated
+    global int * restrict _bound_type_hash
 )
 {
     const int idx = get_global_id(0);
@@ -66,6 +64,8 @@ kernel void forwardStepDual(
 
     // Some constraints use initialization in the dual step
     const int type = _bound_type_hash[idx];
+    if (type != AVBD_SPRING && type != AVBD_JOINT) return;
+    
     switch (type)
     {
         case AVBD_SPRING:
@@ -81,7 +81,7 @@ kernel void forwardStepDual(
         }
         default:
         {
-            // Ignore non AVBD constraints
+            // Skip non AVBD constraints
             return;
         }
     }
@@ -97,8 +97,4 @@ kernel void forwardStepDual(
     // If it's not a hard constraint, we don't let the penalty exceed the material stiffness
     const fpreal stiffness = _bound_stiffness[idx];
     vstore3(min(penalty, (fpreal3)(stiffness * STIFFNESS_SCALE)), idx, _bound_penalty);
-    
-    // Dual updating is normally 2x slower when run separately to solveConstraints
-    // Luckily it can be merged into solveConstraints, as long as it happens after the last point update
-    _bound_pointsupdated[idx] = 0;
 }
