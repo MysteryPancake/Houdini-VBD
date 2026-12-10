@@ -851,7 +851,7 @@ static void accumulateBoundaryForceAndHessian(
         mat3 damping_hessian;
         mat3scale(damping_hessian, ground_hessian, damping / timeinc);
         *force -= mat3vecmul(damping_hessian, displacement);
-        mat3sub(ground_hessian, damping_hessian, ground_hessian);
+        mat3add(ground_hessian, damping_hessian, ground_hessian);
     }
     
     mat3add(hessian, ground_hessian, hessian);
